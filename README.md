@@ -3,6 +3,8 @@
 Configuración de mi escritorio **bspwm + polybar + sxhkd + rofi + picom**.
 Respaldo Arch bspw.
 
+![Mi escritorio bspwm](screenshot.png)
+
 
 
 ## Requisitos (Arch Linux)
