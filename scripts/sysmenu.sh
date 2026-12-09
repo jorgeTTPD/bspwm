@@ -151,9 +151,26 @@ case "$selected" in
             'bspc wm -r; sleep 1'
         ;;
 
-    # ---- grabación: ya corre en segundo plano por sí sola ----
+    # ---- grabación: submenu con/sin micro ----
     *"grabación de pantalla"*)
-        "$RECORD" toggle
+        if [ "$("$RECORD" status 2>/dev/null)" = "recording" ]; then
+            "$RECORD" stop
+        else
+            rec_opts=(
+                "🎙️  Con micro (sistema+micro)"
+                "🔈  Sin micro (solo sistema)"
+                "🎤  Solo micro"
+                "🔇  Sin audio"
+            )
+            rec_choice="$(printf '%s\n' "${rec_opts[@]}" | rofi -dmenu -i -theme "$RASI" -p "Grabar")"
+            [ -z "$rec_choice" ] && exit 0
+            case "$rec_choice" in
+                *"Con micro"*) "$RECORD" start full ;;
+                *"Sin micro"*) "$RECORD" start sistema ;;
+                *"Solo micro"*) "$RECORD" start micro ;;
+                *"Sin audio"*) "$RECORD" start silencio ;;
+            esac
+        fi
         ;;
 
     *)

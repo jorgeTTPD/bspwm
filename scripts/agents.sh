@@ -1,6 +1,6 @@
 #!/bin/bash
 set -u
-TERM="urxvtc"
+TERM="urxvt"
 
 sel="$({
     printf '%s\0icon\x1f%s\n' "opencode" "utilities-terminal"
@@ -26,5 +26,5 @@ case "$sel" in
     aider) exec "$TERM" -e aider --model openrouter/qwen/qwen3-coder:free ;;
     copilot) exec "$TERM" -e copilot ;;
     aichat) exec "$TERM" -e aichat ;;
-    freebuff) exec "$TERM" -e freebuff ;;
+    freebuff) exec "$TERM" -e /home/jorge/.npm-global/bin/freebuff ;;
 esac

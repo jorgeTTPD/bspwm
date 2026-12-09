@@ -1,6 +1,6 @@
 # Lanzar terminal
 super + Return
-    urxvtc
+    urxvt
 
 # Lanzar rofi
 super + d
@@ -21,6 +21,10 @@ super + o
 # Letras karaoke (rofi, panel derecho)
 super + i
     pkill -x rofi || ~/.config/rofi/lyrics/launch.sh -show lyrics -modes "lyrics:$HOME/.config/rofi/lyrics/lyrics.sh" -theme "$HOME/.config/rofi/lyrics/lyrics.rasi"
+
+# Letras traducidas al español (rofi, panel derecho)
+super + u
+    pkill -x rofi || ~/.config/rofi/lyrics/launch-trans.sh
 
 # Letras sincronizadas (overlay karaoke)
 super + 6
@@ -96,6 +100,10 @@ super + x
 # Menú de sistema (actualizar / limpiar / grabar pantalla)
 super + s
     pkill -x rofi || ~/.config/scripts/sysmenu.sh
+
+# Menú del proyecto Tech-Flow (run / tests / build / nvim)
+super + q
+    pkill -x rofi || ~/.config/scripts/project-menu.sh
 
 # Cheat sheet de keybindings
 super + shift + c

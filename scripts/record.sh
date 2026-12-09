@@ -1,6 +1,7 @@
 #!/bin/bash
 # Grabadora de pantalla (X11 / bspwm) basada en ffmpeg.
-# Uso:  record.sh [toggle|start|stop|status]
+# Uso:  record.sh [toggle|start|stop|status] [modo]
+#       modo: auto|full|sistema|micro|silencio (solo para start/toggle)
 #       toggle por defecto. Devuelve "recording" o "idle" en status.
 set -u
 
@@ -81,6 +82,7 @@ $(fmt_elapsed "$el")" 0
 }
 
 start() {
+    local mode="${1:-auto}"
     local res file disp sink sys_src mic def_suspended
     res="$(xrandr --current 2>/dev/null | awk '/\*/{print $1; exit}')"
     [ -z "$res" ] && res="1366x768"
@@ -103,7 +105,6 @@ start() {
     sys_src=""
     if [ -n "$sink" ] && pactl list short sources 2>/dev/null | grep -qF "${sink}.monitor"; then
         sys_src="${sink}.monitor"
-        args+=(-thread_queue_size 1024 -f pulse -i "$sys_src")
     fi
 
     # Micro real: ignora monitores (tu default-source actual es un .monitor)
@@ -124,6 +125,19 @@ start() {
         [ -z "$mic" ] && mic="$(pactl list short sources 2>/dev/null | awk '$2 ~ /^alsa_input/ && $2 !~ /mono-fallback/ {print $2; exit}')"
         [ -z "$mic" ] && mic="$(pactl list short sources 2>/dev/null | awk '$2 ~ /^alsa_input/ {print $2; exit}')"
     fi
+
+    # Filtro por modo pedido por el usuario (Super+S -> submenu)
+    case "$mode" in
+        sistema|sin-micro|sinmicro) mic="" ;;
+        micro|solo-micro|solomicro) sys_src="" ;;
+        silencio|mudo|silente|sin-audio|sinaudio) sys_src=""; mic="" ;;
+        full|con-micro|conmicro|ambos) ;;
+        auto|* ) ;;
+    esac
+
+    if [ -n "$sys_src" ]; then
+        args+=(-thread_queue_size 1024 -f pulse -i "$sys_src")
+    fi
     if [ -n "$mic" ]; then
         args+=(-thread_queue_size 1024 -f pulse -i "$mic")
     fi
@@ -131,14 +145,22 @@ start() {
     args+=(-c:v libx264 -preset "$PRESET" -crf "$CRF" -pix_fmt yuv420p)
 
     local audio_desc="sin audio"
-    local den_sys="highpass=f=120,afftdn=nf=-25:nr=12,afftdn=nf=-30:nr=6"
-    local den_mic="highpass=f=120,afftdn=nf=-25:nr=12,afftdn=nf=-30:nr=6"
+    # El audio del sistema es captura digital del monitor de PipeWire: ya sale
+    # limpio, así que no se le aplica reducción de ruido ni limitador (medido:
+    # eliminaba la música al tratarla de ruido y aplastaba la dinámica).
+    local den_sys="anull"
+    local den_mic="highpass=f=120,afftdn=nf=-25:nr=10"
     if [ -n "$sys_src" ] && [ -n "$mic" ]; then
-        args+=(-filter_complex "[1:a]${den_sys}[sys];[2:a]${den_mic}[mic];[sys][mic]amix=inputs=2:duration=longest:dropout_transition=2:normalize=0,alimiter=limit=0.95[a]" -map 0:v -map "[a]" -c:a aac -b:a 160k -ac 2)
+        args+=(-filter_complex "[1:a]${den_sys}[sys];[2:a]${den_mic}[mic];[sys][mic]amix=inputs=2:duration=longest:dropout_transition=2:normalize=0,alimiter=level=0:limit=0.95[a]" -map 0:v -map "[a]" -c:a aac -b:a 192k -ar 48000 -ac 2)
         audio_desc="sistema+micro"
     elif [ -n "$sys_src" ] || [ -n "$mic" ]; then
-        args+=(-map 0:v -map 1:a -af "${den_mic},alimiter=limit=0.95" -c:a aac -b:a 160k -ac 2)
-        [ -n "$mic" ] && audio_desc="solo micro" || audio_desc="solo sistema"
+        if [ -n "$mic" ]; then
+            args+=(-map 0:v -map 1:a -af "${den_mic},alimiter=level=0:limit=0.95" -c:a aac -b:a 192k -ar 48000 -ac 2)
+            audio_desc="solo micro"
+        else
+            args+=(-map 0:v -map 1:a -c:a aac -b:a 192k -ar 48000 -ac 2)
+            audio_desc="solo sistema"
+        fi
     else
         args+=(-map 0:v)
     fi
@@ -202,19 +224,19 @@ stop() {
 
 case "${1:-toggle}" in
     start)
-        is_recording || start
+        is_recording || start "${2:-auto}"
         ;;
     stop)
         is_recording && stop
         ;;
     toggle)
-        if is_recording; then stop; else start; fi
+        if is_recording; then stop; else start "${2:-auto}"; fi
         ;;
     status)
         if is_recording; then echo "recording"; else echo "idle"; fi
         ;;
     *)
-        echo "Uso: $0 [toggle|start|stop|status]" >&2
+        echo "Uso: $0 [toggle|start|stop|status] [auto|full|sistema|micro|silencio]" >&2
         exit 2
         ;;
 esac

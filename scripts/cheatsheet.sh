@@ -3,7 +3,7 @@
 # Se muestra con super+shift+c
 
 cat << 'EOF' | rofi -dmenu -p "⌨ Keybindings" -config ~/.config/rofi/cheatsheet.rasi -selected-row 0 -no-select
-  super + Return         → Terminal (urxvtc)
+  super + Return         → Terminal (urxvt)
   super + d              → App Launcher (rofi drun)
   super + p              → Música local (~/Music)
   super + o              → Now playing (MPRIS)
